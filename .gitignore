@@ -1,0 +1,9 @@
+node_modules/
+.claude/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# dist/ is committed on purpose: it is the ready-to-upload Hostinger build.
