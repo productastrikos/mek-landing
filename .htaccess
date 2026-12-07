@@ -1,0 +1,61 @@
+# Hostinger (Apache / LiteSpeed). This file ships inside dist/ – upload it with the site.
+
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Always serve over HTTPS.
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Never serve hidden files or folders (.git, .env, …), except .well-known for SSL checks.
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+  # A static site only needs GET and HEAD.
+  RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+  RewriteRule ^ - [F,L]
+</IfModule>
+
+# Nothing but the site itself is downloadable (no stray notes, configs, backups or maps).
+<FilesMatch "\.(?i:md|json|lock|toml|ya?ml|ini|log|sh|bak|old|orig|swp|map|zip|tar|gz)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # Security headers
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+
+  # Caching: build files carry a content hash in their name, so they can be cached for good;
+  # logos and the favicon for a day; the page itself always revalidates, so a new upload
+  # shows up straight away.
+  <FilesMatch "\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(svg|webp)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType font/woff2 .woff2
+</IfModule>
